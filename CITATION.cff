@@ -1,0 +1,50 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite the paper below."
+title: "DAD-PDD: Dual-Aspect Discrepancies-Based Pre-Training Data Detection for LLMs"
+type: software
+authors:
+  - family-names: Fan
+    given-names: Xin
+  - family-names: Mo
+    given-names: Fan
+  - family-names: Miyamoto
+    given-names: Ryoto
+  - family-names: Aung
+    given-names: Eint Sandi
+  - family-names: Chen
+    given-names: Chongxian
+  - family-names: Matsumoto
+    given-names: Tsuneo
+  - family-names: Kido
+    given-names: Fuyuko
+  - family-names: Yamana
+    given-names: Hayato
+repository-code: "https://github.com/FANXIN-Gmail/DAD-PDD"
+preferred-citation:
+  type: conference-paper
+  title: "DAD-PDD: Dual-Aspect Discrepancies-Based Pre-Training Data Detection for LLMs"
+  authors:
+    - family-names: Fan
+      given-names: Xin
+    - family-names: Mo
+      given-names: Fan
+    - family-names: Miyamoto
+      given-names: Ryoto
+    - family-names: Aung
+      given-names: Eint Sandi
+    - family-names: Chen
+      given-names: Chongxian
+    - family-names: Matsumoto
+      given-names: Tsuneo
+    - family-names: Kido
+      given-names: Fuyuko
+    - family-names: Yamana
+      given-names: Hayato
+  collection-title: "Neural Information Processing"
+  volume: "2754"
+  start: "94"
+  end: "108"
+  publisher:
+    name: "Springer Nature Singapore"
+  year: 2026
+  doi: "10.1007/978-981-95-4091-4_7"
