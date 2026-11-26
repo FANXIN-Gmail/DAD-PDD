@@ -1,196 +1,74 @@
 # DAD-PDD
 
-## Dual-Aspect Discrepancies-Based Pre-Training Data Detection for LLMs
+**Dual-Aspect Discrepancies-Based Pre-Training Data Detection for LLMs**
 
-[![Paper](https://img.shields.io/badge/Paper-10.1007%2F978--981--95--4091--4__7-2F5D8A)](https://doi.org/10.1007/978-981-95-4091-4_7)
-[![Conference](https://img.shields.io/badge/ICONIP-2025-8B5CF6)](https://doi.org/10.1007/978-981-95-4091-4_7)
-[![License](https://img.shields.io/badge/Code%20License-MIT-2F855A)](LICENSE)
+Xin Fan, Fan Mo, Ryoto Miyamoto, Eint Sandi Aung, Chongxian Chen, Tsuneo Matsumoto, Fuyuko Kido, and Hayato Yamana
 
-**Xin Fan**, Fan Mo, Ryoto Miyamoto, Eint Sandi Aung, Chongxian Chen, Tsuneo Matsumoto, Fuyuko Kido, and Hayato Yamana
+International Conference on Neural Information Processing (ICONIP) · [Paper and citation](https://link.springer.com/chapter/10.1007/978-981-95-4091-4_7)
 
-*Neural Information Processing - ICONIP 2025*, CCIS 2754, pp. 94-108, Springer, 2026. [[Paper]](https://doi.org/10.1007/978-981-95-4091-4_7)
+DAD-PDD estimates whether a text appeared in a language model's pre-training data. It combines scored ranks from next-token predictions with a binary sequence that records where the model's top prediction matches the text. These features and learned position embeddings pass through a shared projection into a BERT-based binary classifier.
 
-> DAD-PDD detects whether a target text appeared in an LLM's pre-training data by jointly modeling two complementary signals: token-level scored-rank distributions and sentence-level lexical matching during verbatim reproduction.
+## Datasets
 
-## Why DAD-PDD?
+The benchmark authors distribute the datasets separately.
 
-Pre-training corpora can contain copyrighted material, private information, and benchmark test data. Detecting whether a suspect text was used for pre-training is therefore important for data provenance, privacy auditing, and trustworthy model evaluation.
+- WikiMIA provides original texts grouped by length and a binary membership label for each text. [Download WikiMIA](https://huggingface.co/datasets/swj0419/WikiMIA)
+- MIMIR provides member and nonmember texts grouped by domain. Sign in to Hugging Face and accept the access conditions to download the files. [Download MIMIR](https://huggingface.co/datasets/iamgroot42/mimir)
 
-Most prior methods focus on token probabilities obtained while the target LLM reproduces a text. DAD-PDD identifies two limitations of relying on probabilities alone:
+## Quick start
 
-- **Probability values are not directly comparable across distributions.** The same probability can represent different selection priorities when the underlying distributions have different smoothness.
-- **Token probabilities miss a broader reproduction signal.** Whether the LLM can reproduce the target text verbatim provides complementary sentence-level evidence of memorization.
+From the repository root, install the dependencies with Python 3.10 or later.
 
-DAD-PDD addresses both limitations through a dual-aspect representation.
-
-## Method overview
-
-<p align="center">
-  <img src="assets/dad-pdd-overview.png" alt="Overview of the DAD-PDD architecture" width="100%">
-</p>
-
-The pipeline contains three main stages:
-
-1. **Token-level discrepancy: scored-rank distribution**
-   Each next-token probability distribution is converted into a rank distribution and then transformed into a non-linear scored-rank representation. Ranking makes the representation less sensitive to differences in distribution smoothness.
-
-2. **Sentence-level discrepancy: lexical matching sequence**
-   The target text is compared token by token with its verbatim reproduction. Matches and mismatches form a binary lexical-matching sequence that exposes how accurately the LLM reproduces the full text.
-
-3. **Dual-aspect sequence classification**
-   Scored-rank embeddings, lexical-matching embeddings, and positional embeddings are fused by a BERT-style binary sequence classifier to predict whether the target text is seen or unseen.
-
-## Main findings
-
-- **Consistently strong WikiMIA performance:** DAD-PDD achieves AUCs above **95%** across the evaluated LLMs, text lengths, and original/paraphrased settings.
-- **Large average improvements:** The paper reports average AUC gains of **12.67% on WikiMIA** and **16.79% on MIMIR** over representative state-of-the-art methods.
-- **Stable across model families:** Experiments cover GPT-Neo, OPT, LLaMA, and Pythia models.
-- **Effective on the harder MIMIR benchmark:** DAD-PDD remains consistently stronger across seven domains and five Pythia model scales, where many baselines approach random performance.
-- **Both aspects matter:** Scored ranks outperform raw probability distributions in every reported ablation setting, and removing lexical matching lowers AUC across all evaluated text lengths.
-
-## Evaluation setup
-
-| Component | Setting |
-|---|---|
-| Benchmarks | WikiMIA and MIMIR |
-| WikiMIA settings | 32, 64, and 128 tokens; original and GPT-4-paraphrased text |
-| Target LLM families | GPT-Neo, OPT, LLaMA, and Pythia |
-| Pythia scales on MIMIR | 160M, 1.4B, 2.8B, 6.9B, and 12B |
-| MIMIR domains | Wikipedia, GitHub, ArXiv, HackerNews, DM Mathematics, PubMed Central, and Pile CC |
-| Primary metric | Area under the ROC curve (AUC) |
-| Compared methods | PPL variants, Min-K%, Min-K++%, DC-PDD, PAC, RECALL, and Con-RECALL |
-
-Shi et al. introduced both WikiMIA evaluation settings, original and paraphrased, in the Min-K% Prob paper. The authors' public dataset contains the original-text splits. [Min-K% Prob paper](https://openreview.net/forum?id=zWqr3MQuNs) · [WikiMIA dataset](https://huggingface.co/datasets/swj0419/WikiMIA)
-
-The local directory `tmp/datasets/WikiMIA-paraphrased-MinKpp/` contains paraphrases independently generated by the Min-K%++ authors. The original Min-K% paraphrased files for the reproduction are still missing. [Release note](https://github.com/swj0419/detect-pretrain-code/issues/15)
-
-## Ablation insights
-
-### Scored rank vs. raw probability
-
-Using Pythia-6.9B on WikiMIA, the scored-rank representation improves AUC in all six original/paraphrased settings. The largest reported gap is on 32-token paraphrased text: **0.971 vs. 0.909**.
-
-### Lexical matching
-
-Adding the lexical-matching embedding improves performance across all evaluated lengths and both original and paraphrased text. This confirms that sentence-level reproduction behavior provides information not captured by token distributions alone.
-
-### Activation threshold
-
-<p align="center">
-  <img src="assets/activation-threshold.png" alt="AUC of DAD-PDD under different activation thresholds" width="100%">
-</p>
-
-The optimal activation threshold remains within a relatively compact range across model families, suggesting that the scored-rank transformation has useful cross-model stability.
-
-## Repository status
-
-The local implementation includes the DAD-PDD feature extractor and binary sequence classifier. The CPU tests check the scoring equations, padding, ablations, and the forward and backward passes. The GPT-Neo, OPT, LLaMA, and GPT-NeoX (Pythia architecture) interface tests use tiny randomly initialized models.
-
-For the end-to-end K=1 experiments, the protocol records the shared input projection, the settings selected per model and text length, and the evaluation procedure for a new dataset. [Cross-dataset experiment protocol (中文)](docs/跨数据集实验约定.md)
-
-Run the seven-domain MIMIR experiment with `python -m dad_pdd.mimir --context 512` after preparing the local data and Pythia checkpoints. A single context limit applies to every model, domain and draw. The runner registers four balanced draws of 500 texts per domain and reports both the first draw and each group's highest observed test AUC. [MIMIR setup and resumption (中文)](docs/跨数据集实验约定.md#mimir-实验)
-
-### Run the tests
-
-With Python 3.10 or later, run the following from the repository root in PowerShell.
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install "torch>=2.6,<3" --index-url https://download.pytorch.org/whl/cpu
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```bash
+python -m pip install -r requirements.txt
 ```
 
-### Use the implementation
-
-`extract_features` accepts a causal LM with a Hugging Face-compatible forward method and a batch of token IDs. Pass a model-specific beginning-of-sequence ID and a right-padding mask when batching. If next-token logits are already available, call `features_from_logits` with one vocabulary distribution for each target token, including the first.
+Run this example to extract features, train the classifier for one step, and print one membership score per sequence. It runs on CPU with synthetic tokens and randomly initialized models.
 
 ```python
+import torch
+from transformers import GPT2Config, GPT2LMHeadModel
+
 from dad_pdd import DADPDDClassifier, extract_features
 
+torch.manual_seed(0)
+target = GPT2LMHeadModel(
+    GPT2Config(vocab_size=32, n_positions=8, n_embd=32, n_layer=1, n_head=4, bos_token_id=0)
+).eval()
+tokens = torch.tensor([[3, 8, 2, 5], [7, 4, 6, 2]])
+labels = torch.tensor([1.0, 0.0])
 features = extract_features(
-    causal_lm.eval(),
-    input_ids,
-    bos_token_id=bos_token_id,
-    attention_mask=attention_mask,
-    activation_threshold=10,
+    target, tokens, bos_token_id=target.config.bos_token_id, activation_threshold=1
 )
+
 classifier = DADPDDClassifier(
-    vocab_size=features.token_features.size(-1),
-    max_length=input_ids.size(1),
-).to(features.token_features.device)
-output = classifier(features, labels=labels)
+    vocab_size=features.token_features.shape[-1],
+    max_length=tokens.shape[1],
+    hidden_size=32,
+    num_heads=4,
+    num_layers=1,
+)
+optimizer = torch.optim.AdamW(classifier.parameters(), lr=1e-4)
+optimizer.zero_grad()
+classifier(features, labels=labels).loss.backward()
+optimizer.step()
+
+classifier.eval()
+with torch.inference_mode():
+    print(classifier(features).probabilities)
 ```
 
-Here `10` is an example threshold from the paper's search grid. Use `token_representation="probability"` to run the raw-probability ablation and `use_lexical_matching=False` when constructing a classifier for the lexical-matching ablation. The output contains one logit and one sigmoid score per sequence. Pass one binary label per sequence to compute the binary cross-entropy loss. The newly constructed classifier has randomly initialized weights.
+For benchmark data, use a pretrained causal language model and its tokenizer. Tokenize the text without a prepended BOS, pass the model's BOS token ID to `extract_features`, and supply an attention mask for batches with right padding. Use label `1` for members and `0` for nonmembers. The BERT classifier starts from random initialization and learns from the labeled features.
 
-Ranks are computed from descending logits and stored in vocabulary order. Equation (4) assigns the score of rank one to each of the top `K` tokens. For lexical matching, the reproduced token at position `t` is the argmax of the distribution conditioned on the original prefix, following Section 3.2. A trainable embedding table maps 0 and 1 to two vocabulary-width vectors shared across positions.
+## Hyperparameters
 
-The three DAD-PDD embeddings replace BERT's token, token-type, and position embeddings. They are summed at vocabulary width and projected to BERT's hidden width with a shared linear layer. The classifier uses a randomly initialized BERT-base configuration by default, with hidden width 768, 12 attention heads, 12 layers, and dropout 0.1. The test suite uses smaller configurations.
+| Setting | Meaning |
+| --- | --- |
+| `activation_threshold` | Positive integer `K`. The top `K` ranks share the rank-one score. The example uses `K=1`. |
+| `token_representation` | Defaults to `"scored_rank"`. Use `"probability"` for the raw-probability ablation. |
+| `use_lexical_matching` | Defaults to `True`. Set it to `False` for the lexical-matching ablation. |
+| `hidden_size`, `num_heads`, `num_layers`, `dropout` | BERT defaults are 768, 12, 12, and 0.1. The hidden size must be divisible by the number of heads. |
+| `max_length` | Maximum tokenized text length the classifier accepts. |
+| Learning rate, batch size, epochs | Set by the training loop. The example uses AdamW at `1e-4` for one batch and one update. |
 
-### Train on the original WikiMIA splits
-
-Install a CUDA-enabled build of PyTorch and the packages in `requirements.txt`. Download the original WikiMIA Parquet files and the target model's full Hugging Face checkpoint and tokenizer. For example, with OPT weights in `tmp/weights/opt` and the original split files in `tmp/datasets/WikiMIA/data`, run the following command.
-
-```powershell
-python -m dad_pdd.wikimia --model tmp/weights/opt --data tmp/datasets/WikiMIA/data --output tmp/runs/k1/opt --lengths 32 64 128 --threshold 1
-```
-
-Each target model and text length gets its own classifier. The target model runs in evaluation mode in FP16. The cache stores the exact FP32 rank scores at all entries that differ from the common value of −1, along with the lexical matches. The target model is released before classifier training. At `K=1`, each rank keeps its own score under Equation (4).
-
-Use `--extraction-batch-size 2` to reduce peak memory during feature extraction while keeping the classifier batch size at its default of 4. Use a fresh output directory when measuring extraction memory, since an existing cache skips this stage.
-
-The runner reserves a stratified 70% for testing. With the default seed of 42, it splits the remaining 30% into fit and validation examples in an 80/20 ratio. Validation AUC selects the learning rate, initialization and number of epochs. The selected configuration starts again from the same seed and trains on the entire 30% before scoring the held-out examples. The default search uses AdamW, batch size 4, learning rates of `0.00002` and `0.0001`, and eight epochs per candidate. These optimizer and initialization settings are implementation choices.
-
-The standard initialization samples position and lexical embedding coordinates with standard deviation 0.02. The rank-centered alternative initializes positions around 1 and lexical embeddings around 0, both with standard deviation 0.001. The position offset cancels the common rank-score floor at initialization.
-
-A third candidate uses the same randomly initialized BERT architecture and fixed rank inputs. It starts with position and lexical standard deviations of 0.0001 and fits the final linear layer by ridge regression on the fit partition's BERT outputs. The ridge penalty is one tenth of the mean diagonal of the centered Gram matrix. Validation considers this fitted head and up to eight epochs of end-to-end AdamW updates at a learning rate of `0.000001`. Position and lexical weights use one hundredth of that rate and zero weight decay. An epoch count of zero for this candidate indicates that only the output layer was fitted. The same procedure uses the entire training partition during the final fit.
-
-Each length directory contains a feature cache, extraction memory statistics, the final classifier weights, and `result.json` with the split indices, validation history, selected configuration, test logits, labels and ROC AUC. Use a separate output directory for each model and threshold.
-
-### Tune a readout from existing WikiMIA caches
-
-With one `features.pt` per model and length in the cache tree, run the following from the repository root.
-
-```powershell
-python -m dad_pdd.wikimia_readout --cache tmp/runs/k1 --output tmp/runs/readout-repeat --device cuda --batch-size 2 --cuda-allocator-gib 3
-```
-
-This variant reuses the original target-model features. CUDA is used only to collect frozen BERT-base vectors. The allocator limit applies to the PyTorch process. Omit `--device cuda` for CPU-only execution.
-
-The outer 30/70 split uses `--split-seed 42`. Inside the 30%, `--fold-seeds 43 97` produce two repeats of stratified three-fold validation. Each fit fold supplies all centering and scaling statistics. Six within-fold AUCs are averaged for model selection. The fixed BERT encoder has its own `--encoder-seed`, which defaults to 42.
-
-The candidate inputs are the BERT pooler output, pooled rank and lexical features, and their combination. Rank pooling sums the scores above the common floor for each vocabulary item across positions and takes the square root of the resulting relative frequencies. Lexical features measure the match rate in the whole sequence and its second half, plus the frequency of consecutive pairs and triples of matches. Pooling excludes the initial BOS-conditioned prediction.
-
-For each input the runner compares ridge penalties of 0.1 and 1.0 with full-batch AdamW logistic readouts over training-example similarities. AdamW runs for 60 steps with learning rates of 0.01 and 0.03, β₁ of 0.9, β₂ of 0.95 and 0.999, and weight decay of 0.01 and 0.1. These rates apply to the readout coefficients. The chosen readout is refitted on the full development partition. Each group saves its fold indices, candidate AUCs and test logits in `result.json`. To rescore compatible cache rows, load `readout.pt` with `torch.load(..., weights_only=True)` and pass the checkpoint, rows and indices to `dad_pdd.wikimia_readout.predict_cached`. For a BERT readout, use the same PyTorch and Transformers versions to regenerate the frozen encoder from its seed.
-
-On the original WikiMIA splits at K=1, the equal-weight mean test AUC over the twelve model/length groups rose from **0.7720 to 0.9184**. The pooled rank and lexical features with ridge penalty 0.1 were selected in eleven groups. LLaMA-7B at length 128 selected a frozen BERT readout trained with AdamW. The results below use identical held-out examples for each baseline and tuned pair.
-
-| Target | Length 32, baseline → tuned | Length 64, baseline → tuned | Length 128, baseline → tuned |
-|---|---:|---:|---:|
-| OPT-2.7B | 0.8203 → 0.9187 | 0.8337 → 0.9454 | 0.5645 → 0.9203 |
-| GPT-Neo-2.7B | 0.8242 → 0.9151 | 0.8361 → 0.9474 | 0.5354 → 0.9376 |
-| LLaMA-7B | 0.8468 → 0.8849 | 0.8757 → 0.8718 | 0.7992 → 0.8047 |
-| Pythia-6.9B | 0.8548 → 0.9391 | 0.9061 → 0.9747 | 0.5674 → 0.9607 |
-
-## Citation
-
-If you find this work useful, please cite:
-
-```bibtex
-@inproceedings{fan2026dadpdd,
-  title     = {DAD-PDD: Dual-Aspect Discrepancies-Based Pre-Training Data Detection for LLMs},
-  author    = {Fan, Xin and Mo, Fan and Miyamoto, Ryoto and Aung, Eint Sandi and Chen, Chongxian and Matsumoto, Tsuneo and Kido, Fuyuko and Yamana, Hayato},
-  booktitle = {Neural Information Processing},
-  series    = {Communications in Computer and Information Science},
-  volume    = {2754},
-  pages     = {94--108},
-  publisher = {Springer Nature Singapore},
-  year      = {2026},
-  doi       = {10.1007/978-981-95-4091-4_7}
-}
-```
-
-## License and figure attribution
-
-The repository's software and original documentation are available under the [MIT License](LICENSE). Publisher-rendered figures in `assets/` are reproduced from the paper for scholarly communication and are not relicensed under MIT; their rights remain with the authors and Springer Nature.
+The source code is available under the [MIT License](LICENSE).
